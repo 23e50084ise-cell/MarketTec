@@ -1,4 +1,4 @@
-# DESIGN_SYSTEM.md — MarketTecnm
+# DESIGN_SYSTEM.md — MarketTec
 
 Sistema de diseño oficial. Toda decisión visual de la app parte de este documento.
 Mockup de referencia: `mockup.html`
@@ -10,7 +10,7 @@ Mockup de referencia: `mockup.html`
 **"Dark Luxury — Orange Heat"** — Una app de mercado estudiantil que se siente premium y apetitosa.
 Fondos profundos casi negros con capas de vidrio esmerilado (glassmorphism) y acentos de **Naranja Vibrante + Ámbar**. El naranja estimula el apetito y la urgencia de compra (referencia: Uber Eats, Rappi dark mode). El fondo oscuro le da el diferencial premium que lo separa de apps genéricas.
 
-> **Por qué naranja y no violeta:** MarketTecnm es principalmente un marketplace de comida en el TecNM. Los colores cálidos generan apetito y confianza en contextos de venta de alimentos.
+> **Por qué naranja y no violeta:** MarketTec es principalmente un marketplace de comida en el TecNM. Los colores cálidos generan apetito y confianza en contextos de venta de alimentos.
 
 ---
 

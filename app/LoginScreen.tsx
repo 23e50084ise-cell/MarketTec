@@ -215,7 +215,7 @@ export default function LoginScreen() {
                 letterSpacing: -0.5,
               }}
             >
-              MarketTecnm
+              MarketTec
             </Text>
             <Text
               style={{
