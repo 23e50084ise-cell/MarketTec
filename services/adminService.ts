@@ -3,6 +3,8 @@ import type { Perfil, Producto } from '../types';
 
 export type AdminStats = {
   totalUsuarios: number;
+  totalVendedores: number;
+  totalCompradores: number;
   totalProductos: number;
   ordenesHoy: number;
 };
@@ -13,17 +15,18 @@ export async function fetchAdminStats(): Promise<AdminStats> {
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
 
-  const [{ count: usuarios }, { count: productos }, { count: ordenesHoy }] = await Promise.all([
+  const [{ count: usuarios }, { count: vendedores }, { count: compradores }, { count: productos }, { count: ordenesHoy }] = await Promise.all([
     supabase.from('perfiles').select('*', { count: 'exact', head: true }).neq('rol', 'admin'),
+    supabase.from('perfiles').select('*', { count: 'exact', head: true }).eq('rol', 'vendedor'),
+    supabase.from('perfiles').select('*', { count: 'exact', head: true }).eq('rol', 'comprador'),
     supabase.from('productos').select('*', { count: 'exact', head: true }).eq('activo', true),
-    supabase
-      .from('ordenes')
-      .select('*', { count: 'exact', head: true })
-      .gte('creado_en', hoy.toISOString()),
+    supabase.from('ordenes').select('*', { count: 'exact', head: true }).gte('creado_en', hoy.toISOString()),
   ]);
 
   return {
     totalUsuarios: usuarios ?? 0,
+    totalVendedores: vendedores ?? 0,
+    totalCompradores: compradores ?? 0,
     totalProductos: productos ?? 0,
     ordenesHoy: ordenesHoy ?? 0,
   };

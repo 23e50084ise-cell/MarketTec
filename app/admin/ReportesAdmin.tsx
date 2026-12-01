@@ -230,7 +230,7 @@ export default function ReportesAdmin() {
           data={reportesFiltrados}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 100, paddingTop: 4 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refrescando} onRefresh={() => cargar(true)} tintColor="#FF4D6D" />

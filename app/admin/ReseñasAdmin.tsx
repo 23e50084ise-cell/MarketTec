@@ -277,7 +277,7 @@ export default function ReseñasAdmin() {
           data={filtradas}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 120, paddingTop: 4 }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + 100, paddingTop: 4 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refrescando} onRefresh={() => cargar(true)} tintColor="#F59E0B" />

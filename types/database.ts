@@ -7,11 +7,75 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
+      calificaciones: {
+        Row: {
+          comentario: string | null
+          comprador_id: string
+          creado_en: string
+          id: string
+          orden_id: string
+          producto_id: string
+          puntuacion: number
+          vendedor_id: string
+        }
+        Insert: {
+          comentario?: string | null
+          comprador_id: string
+          creado_en?: string
+          id?: string
+          orden_id: string
+          producto_id: string
+          puntuacion: number
+          vendedor_id: string
+        }
+        Update: {
+          comentario?: string | null
+          comprador_id?: string
+          creado_en?: string
+          id?: string
+          orden_id?: string
+          producto_id?: string
+          puntuacion?: number
+          vendedor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calificaciones_comprador_id_fkey"
+            columns: ["comprador_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calificaciones_orden_id_fkey"
+            columns: ["orden_id"]
+            isOneToOne: false
+            referencedRelation: "ordenes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calificaciones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calificaciones_vendedor_id_fkey"
+            columns: ["vendedor_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carrito: {
         Row: {
           cantidad: number | null
@@ -80,6 +144,42 @@ export type Database = {
             columns: ["vendedor_id"]
             isOneToOne: false
             referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      favoritos: {
+        Row: {
+          comprador_id: string
+          creado_en: string
+          id: string
+          producto_id: string
+        }
+        Insert: {
+          comprador_id: string
+          creado_en?: string
+          id?: string
+          producto_id: string
+        }
+        Update: {
+          comprador_id?: string
+          creado_en?: string
+          id?: string
+          producto_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favoritos_comprador_id_fkey"
+            columns: ["comprador_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favoritos_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
             referencedColumns: ["id"]
           },
         ]
@@ -265,6 +365,7 @@ export type Database = {
           categoria: string | null
           creado_en: string | null
           descripcion: string | null
+          fecha_limite_entrega: string | null
           id: string
           nombre: string
           precio: number
@@ -276,6 +377,7 @@ export type Database = {
           categoria?: string | null
           creado_en?: string | null
           descripcion?: string | null
+          fecha_limite_entrega?: string | null
           id?: string
           nombre: string
           precio: number
@@ -287,6 +389,7 @@ export type Database = {
           categoria?: string | null
           creado_en?: string | null
           descripcion?: string | null
+          fecha_limite_entrega?: string | null
           id?: string
           nombre?: string
           precio?: number
@@ -303,12 +406,55 @@ export type Database = {
           },
         ]
       }
+      reportes: {
+        Row: {
+          creado_en: string
+          id: string
+          motivo: string
+          referencia_id: string
+          reporter_id: string
+          revisado: boolean
+          tipo: string
+        }
+        Insert: {
+          creado_en?: string
+          id?: string
+          motivo: string
+          referencia_id: string
+          reporter_id: string
+          revisado?: boolean
+          tipo: string
+        }
+        Update: {
+          creado_en?: string
+          id?: string
+          motivo?: string
+          referencia_id?: string
+          reporter_id?: string
+          revisado?: boolean
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reportes_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      es_admin: { Args: never; Returns: boolean }
+      es_comprador_de_orden: { Args: { p_orden_id: string }; Returns: boolean }
+      vendedor_tiene_items_en_orden: {
+        Args: { p_orden_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
@@ -320,6 +466,7 @@ export type Database = {
 }
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
@@ -400,3 +547,43 @@ export type TablesUpdate<
       ? U
       : never
     : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

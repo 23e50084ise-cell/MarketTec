@@ -39,7 +39,7 @@ export async function crearCalificacion(params: {
 export async function fetchCalificacionesProducto(productoId: string): Promise<Calificacion[]> {
   const { data, error } = await supabase
     .from('calificaciones')
-    .select('*, perfiles(nombre)')
+    .select('*, perfiles:perfiles!comprador_id(nombre)')
     .eq('producto_id', productoId)
     .order('creado_en', { ascending: false });
   if (error) throw error;
@@ -70,14 +70,14 @@ export async function fetchRatingVendedor(vendedorId: string): Promise<RatingRes
   return { promedio: suma / rows.length, total: rows.length };
 }
 
-export async function fetchCalificacionesDadas(compradorId: string): Promise<Set<string>> {
+export async function fetchCalificacionesDadas(compradorId: string): Promise<Map<string, number>> {
   const { data, error } = await supabase
     .from('calificaciones')
-    .select('producto_id, orden_id')
+    .select('producto_id, orden_id, puntuacion')
     .eq('comprador_id', compradorId);
   if (error) throw error;
-  // key: `${orden_id}:${producto_id}` para detectar si ya calificó ese item de esa orden
-  return new Set((data ?? []).map((r) => `${r.orden_id}:${r.producto_id}`));
+  const rows = data ?? [];
+  return new Map(rows.map((r): [string, number] => [`${r.orden_id}:${r.producto_id}`, r.puntuacion]));
 }
 
 // --- Vendedor ---

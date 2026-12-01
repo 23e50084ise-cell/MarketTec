@@ -134,7 +134,7 @@ function EditarProductoModal({ producto, vendedorId, visible, onClose, onGuardad
         </LinearGradient>
 
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100, gap: 18 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 100, gap: 18 }}
           showsVerticalScrollIndicator={false}
         >
           {/* Imagen */}
@@ -397,6 +397,7 @@ export default function InicioVendedor() {
   const { usuario } = useAuthStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
+  const insets = useSafeAreaInsets();
   const [productos, setProductos] = useState<ProductoConVendedor[]>([]);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
@@ -502,7 +503,7 @@ export default function InicioVendedor() {
           pointerEvents="none"
         />
 
-        <View style={{ paddingHorizontal: 20, paddingBottom: 32 }}>
+        <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 100 }}>
           {/* Stats */}
           <View style={{ flexDirection: 'row', gap: 10, marginBottom: 24 }}>
             {[

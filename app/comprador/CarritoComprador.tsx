@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCarritoStore, type CartItem } from '../../store/carritoStore';
 import { useAuthStore } from '../../store/authStore';
 import { useTheme } from '../../hooks/useTheme';
@@ -13,11 +14,14 @@ import { crearOrden } from '../../services/ordenesService';
 import HistorialComprador from './HistorialComprador';
 
 const PUNTOS_ENTREGA = [
-  'Edificio de Sistemas',
+  'Cdty',
   'Cafetería central',
   'Biblioteca',
   'Cancha principal',
   'Entrada principal',
+  'Edificio A',
+  'Edificio B',
+  'Direccion',
 ];
 
 function formatPrecio(v: number) {
@@ -89,6 +93,7 @@ function VistaCarrito() {
   const { items, agregarItem, decrementarItem, quitarItem, limpiarCarrito, total } = useCarritoStore();
   const { usuario } = useAuthStore();
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(false);
   const [puntoSeleccionado, setPuntoSeleccionado] = useState('');
   const [confirmando, setConfirmando] = useState(false);
@@ -143,7 +148,7 @@ function VistaCarrito() {
       <FlatList
         data={items}
         keyExtractor={(i) => i.producto.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <ItemRow
@@ -157,7 +162,7 @@ function VistaCarrito() {
 
       {/* Footer */}
       <View style={{
-        paddingHorizontal: 20, paddingBottom: 20, paddingTop: 12,
+        paddingHorizontal: 20, paddingBottom: insets.bottom + 96, paddingTop: 12,
         borderTopWidth: 1, borderTopColor: t.border,
         backgroundColor: t.bg,
       }}>

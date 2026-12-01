@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../store/authStore';
 import { useTheme } from '../../hooks/useTheme';
 import { useThemeStore } from '../../store/themeStore';
@@ -18,9 +19,9 @@ import StarRating from '../../components/StarRating';
 
 const ESTADO_STYLE: Record<string, { bg: string; text: string; border: string; label: string }> = {
   pendiente:  { bg: 'rgba(5,150,105,0.1)',  text: '#059669', border: 'rgba(5,150,105,0.3)',  label: 'Pendiente' },
-  confirmado: { bg: 'rgba(74,222,128,0.1)',  text: '#4ADE80', border: 'rgba(74,222,128,0.3)',  label: 'Confirmado' },
-  entregado:  { bg: 'rgba(74,222,128,0.15)', text: '#4ADE80', border: 'rgba(74,222,128,0.4)',  label: 'Entregado' },
-  cancelado:  { bg: 'rgba(248,113,113,0.1)', text: '#F87171', border: 'rgba(248,113,113,0.3)', label: 'Cancelado' },
+  confirmada: { bg: 'rgba(74,222,128,0.1)',  text: '#4ADE80', border: 'rgba(74,222,128,0.3)',  label: 'Confirmado' },
+  entregada:  { bg: 'rgba(74,222,128,0.15)', text: '#4ADE80', border: 'rgba(74,222,128,0.4)',  label: 'Entregado' },
+  cancelada:  { bg: 'rgba(248,113,113,0.1)', text: '#F87171', border: 'rgba(248,113,113,0.3)', label: 'Cancelado' },
 };
 
 function formatFecha(iso: string | null) {
@@ -38,7 +39,7 @@ type ModalData = {
 };
 
 type Props = {
-  calificadas: Set<string>;
+  calificadas: Map<string, number>;
   onCalificar: (data: ModalData) => void;
 };
 
@@ -46,7 +47,7 @@ function OrdenCard({ orden, calificadas, onCalificar }: { orden: OrdenConItems }
   const t = useTheme();
   const estado = orden.estado ?? 'pendiente';
   const s = ESTADO_STYLE[estado] ?? ESTADO_STYLE.pendiente;
-  const esEntregado = estado === 'entregado';
+  const esEntregado = estado === 'entregada';
 
   return (
     <View style={{
@@ -116,7 +117,7 @@ function OrdenCard({ orden, calificadas, onCalificar }: { orden: OrdenConItems }
               {esEntregado && (
                 calificado ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 21 }}>
-                    <StarRating value={5} size={12} />
+                    <StarRating value={calificadas.get(calKey) ?? 0} size={12} />
                     <Text style={{ color: t.textMuted, fontSize: 11 }}>Reseña enviada</Text>
                   </View>
                 ) : (
@@ -168,7 +169,7 @@ function ModalResena({
 }: {
   data: ModalData;
   onClose: () => void;
-  onEnviado: (calKey: string) => void;
+  onEnviado: (calKey: string, puntuacion: number) => void;
 }) {
   const { usuario } = useAuthStore();
   const t = useTheme();
@@ -197,7 +198,7 @@ function ModalResena({
         puntuacion,
         comentario: comentario.trim() || undefined,
       });
-      onEnviado(`${data.orden.id}:${productoId}`);
+      onEnviado(`${data.orden.id}:${productoId}`, puntuacion);
       onClose();
     } catch (e: any) {
       Alert.alert('Error', e.message ?? 'No se pudo enviar la reseña.');
@@ -330,8 +331,9 @@ function ModalResena({
 export default function HistorialComprador() {
   const { usuario } = useAuthStore();
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const [ordenes, setOrdenes] = useState<OrdenConItems[]>([]);
-  const [calificadas, setCalificadas] = useState<Set<string>>(new Set());
+  const [calificadas, setCalificadas] = useState<Map<string, number>>(new Map());
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -356,8 +358,8 @@ export default function HistorialComprador() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
-  const handleEnviado = useCallback((calKey: string) => {
-    setCalificadas((prev) => new Set([...prev, calKey]));
+  const handleEnviado = useCallback((calKey: string, puntuacion: number) => {
+    setCalificadas((prev) => new Map([...prev, [calKey, puntuacion]]));
   }, []);
 
   if (cargando) {
@@ -377,7 +379,7 @@ export default function HistorialComprador() {
       <FlatList
         data={ordenes}
         keyExtractor={(o) => o.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 100 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 100 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

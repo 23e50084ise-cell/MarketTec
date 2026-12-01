@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../../store/authStore';
@@ -22,6 +23,7 @@ export default function FavoritosComprador() {
   const { favoritos, cargarFavoritos, toggleFavorito, esFavorito } = useFavoritosStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
+  const insets = useSafeAreaInsets();
 
   const [todos, setTodos] = useState<ProductoConVendedor[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -149,7 +151,7 @@ export default function FavoritosComprador() {
           columnWrapperStyle={{ gap: 12 }}
           contentContainerStyle={{
             paddingHorizontal: 20,
-            paddingBottom: 100,
+            paddingBottom: insets.bottom + 100,
             flexGrow: 1,
           }}
           showsVerticalScrollIndicator={false}

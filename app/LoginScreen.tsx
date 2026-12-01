@@ -1,29 +1,29 @@
-﻿import { useState } from 'react';
+﻿import { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../store/authStore';
 import { useTheme } from '../hooks/useTheme';
 
-import type { Rol } from '../types';
 
 type Modo = 'login' | 'registro';
-type RolAlumno = Exclude<Rol, 'admin'>;
 
 const ERRORES_ES: Record<string, string> = {
   'Invalid login credentials': 'Matrícula o contraseña incorrectos',
   'User already registered': 'Esta matrícula ya tiene una cuenta',
   'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres',
   'Email rate limit exceeded': 'Demasiados intentos, espera un momento',
+  'Email address': 'Esta matrícula ya tiene una cuenta registrada',
+  'already registered': 'Esta matrícula ya tiene una cuenta',
 };
 
 function traducirError(msg: string): string {
@@ -117,13 +117,40 @@ export default function LoginScreen() {
   const [identificador, setIdentificador] = useState('');
   const [nombre, setNombre] = useState('');
   const [contrasena, setContrasena] = useState('');
-  const [rol, setRol] = useState<RolAlumno>('comprador');
   const [cargando, setCargando] = useState(false);
+  const [exito, setExito] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const pulsoAnim = useRef(new Animated.Value(1)).current;
+  const exitoScale = useRef(new Animated.Value(0)).current;
+  const exitoOpacity = useRef(new Animated.Value(0)).current;
+  const modoAlExito = useRef<Modo>('login');
 
   const { login, loginComoAdmin, registro } = useAuthStore();
   const t = useTheme();
   const esAdmin = identificador.toLowerCase().trim() === 'admin';
+
+  useEffect(() => {
+    if (cargando && !exito) {
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulsoAnim, { toValue: 0.97, duration: 650, useNativeDriver: true }),
+          Animated.timing(pulsoAnim, { toValue: 1, duration: 650, useNativeDriver: true }),
+        ])
+      );
+      loop.start();
+      return () => loop.stop();
+    }
+  }, [cargando, exito]);
+
+  useEffect(() => {
+    if (exito) {
+      Animated.parallel([
+        Animated.spring(exitoScale, { toValue: 1, damping: 10, stiffness: 180, useNativeDriver: true }),
+        Animated.timing(exitoOpacity, { toValue: 1, duration: 180, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [exito]);
 
   const handleSubmit = async () => {
     setError(null);
@@ -139,11 +166,13 @@ export default function LoginScreen() {
       } else if (modo === 'login') {
         await login(identificador.trim(), contrasena);
       } else {
-        await registro(nombre.trim(), identificador.trim(), rol, contrasena);
+        await registro(nombre.trim(), identificador.trim(), 'comprador', contrasena);
       }
+      modoAlExito.current = modo;
+      setCargando(false);
+      setExito(true);
     } catch (e: any) {
       setError(traducirError(e?.message ?? ''));
-    } finally {
       setCargando(false);
     }
   };
@@ -339,73 +368,6 @@ export default function LoginScreen() {
                 placeholder={esAdmin ? 'admin' : 'Ej. 21TEC0001'}
               />
 
-              {/* Selector de rol */}
-              {!esAdmin && (
-                <View style={{ marginBottom: 16 }}>
-                  <Text
-                    style={{
-                      color: '#999',
-                      fontSize: 11,
-                      fontWeight: '600',
-                      letterSpacing: 1.5,
-                      textTransform: 'uppercase',
-                      marginBottom: 8,
-                    }}
-                  >
-                    Rol
-                  </Text>
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    {[
-                      { value: 'comprador' as RolAlumno, label: 'Comprador', icon: 'bag-handle-outline' as keyof typeof Ionicons.glyphMap },
-                      { value: 'vendedor' as RolAlumno, label: 'Vendedor', icon: 'storefront-outline' as keyof typeof Ionicons.glyphMap },
-                    ].map(({ value, label, icon }) => (
-                      <TouchableOpacity
-                        key={value}
-                        onPress={() => setRol(value)}
-                        activeOpacity={0.8}
-                        style={{ flex: 1, borderRadius: 14, overflow: 'hidden' }}
-                      >
-                        {rol === value ? (
-                          <LinearGradient
-                            colors={['#10B981', '#059669']}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={{
-                              paddingVertical: 12,
-                              alignItems: 'center',
-                              borderRadius: 14,
-                              gap: 4,
-                            }}
-                          >
-                            <Ionicons name={icon} size={20} color="#fff" />
-                            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>
-                              {label}
-                            </Text>
-                          </LinearGradient>
-                        ) : (
-                          <View
-                            style={{
-                              paddingVertical: 12,
-                              alignItems: 'center',
-                              borderRadius: 14,
-                              borderWidth: 1,
-                              borderColor: t.border,
-                              backgroundColor: t.surface2,
-                              gap: 4,
-                            }}
-                          >
-                            <Ionicons name={icon} size={20} color={t.textMuted} />
-                            <Text style={{ color: t.textMuted, fontWeight: '600', fontSize: 12 }}>
-                              {label}
-                            </Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </View>
-              )}
-
               {/* Contraseña */}
               <Campo
                 label="Contraseña"
@@ -439,46 +401,82 @@ export default function LoginScreen() {
                 </View>
               )}
 
-              {/* Botón submit */}
-              <TouchableOpacity
-                onPress={handleSubmit}
-                disabled={cargando}
-                activeOpacity={0.85}
-                style={{ borderRadius: 18, overflow: 'hidden', marginTop: 4 }}
-              >
-                <LinearGradient
-                  colors={cargando ? ['#064E3B', '#064E3B'] : ['#10B981', '#059669']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
+              {/* Botón submit / éxito */}
+              {exito ? (
+                <Animated.View
                   style={{
-                    paddingVertical: 16,
                     alignItems: 'center',
-                    shadowColor: '#10B981',
-                    shadowOpacity: 0.5,
-                    shadowRadius: 16,
-                    shadowOffset: { width: 0, height: 6 },
+                    paddingVertical: 12,
+                    opacity: exitoOpacity,
+                    transform: [{ scale: exitoScale }],
                   }}
                 >
-                  {cargando ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text
+                  <View
+                    style={{
+                      width: 72,
+                      height: 72,
+                      borderRadius: 36,
+                      backgroundColor: '#10B981',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: 12,
+                      shadowColor: '#10B981',
+                      shadowOpacity: 0.5,
+                      shadowRadius: 20,
+                      shadowOffset: { width: 0, height: 6 },
+                      elevation: 12,
+                    }}
+                  >
+                    <Ionicons name="checkmark" size={40} color="#fff" />
+                  </View>
+                  <Text style={{ color: '#10B981', fontSize: 17, fontWeight: '800' }}>
+                    {modoAlExito.current === 'registro' ? '¡Cuenta creada!' : '¡Acceso concedido!'}
+                  </Text>
+                  <Text style={{ color: t.textMuted, fontSize: 13, marginTop: 4 }}>
+                    {modoAlExito.current === 'registro' ? 'Configurando tu perfil…' : 'Cargando tu perfil…'}
+                  </Text>
+                </Animated.View>
+              ) : (
+                <Animated.View style={{ transform: [{ scale: pulsoAnim }], marginTop: 4 }}>
+                  <TouchableOpacity
+                    onPress={handleSubmit}
+                    disabled={cargando}
+                    activeOpacity={0.85}
+                    style={{ borderRadius: 18, overflow: 'hidden' }}
+                  >
+                    <LinearGradient
+                      colors={cargando ? ['#064E3B', '#064E3B'] : ['#10B981', '#059669']}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 0 }}
                       style={{
-                        color: '#fff',
-                        fontWeight: '800',
-                        fontSize: 15,
-                        letterSpacing: 0.3,
+                        paddingVertical: 16,
+                        alignItems: 'center',
+                        shadowColor: '#10B981',
+                        shadowOpacity: 0.5,
+                        shadowRadius: 16,
+                        shadowOffset: { width: 0, height: 6 },
                       }}
                     >
-                      {esAdmin
-                        ? 'Entrar como Administrador'
-                        : modo === 'login'
-                        ? 'Entrar'
-                        : 'Crear cuenta'}
-                    </Text>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
+                      <Text
+                        style={{
+                          color: cargando ? 'rgba(255,255,255,0.5)' : '#fff',
+                          fontWeight: '800',
+                          fontSize: 15,
+                          letterSpacing: 0.3,
+                        }}
+                      >
+                        {cargando
+                          ? 'Verificando…'
+                          : esAdmin
+                          ? 'Entrar como Administrador'
+                          : modo === 'login'
+                          ? 'Entrar'
+                          : 'Crear cuenta'}
+                      </Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </Animated.View>
+              )}
 
               {/* Hint admin */}
               {!esAdmin && (

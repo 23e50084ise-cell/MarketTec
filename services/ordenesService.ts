@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+export type EstadoOrden = 'pendiente' | 'confirmada' | 'entregada' | 'cancelada';
 
 export type OrdenConItems = {
   id: string;
@@ -72,6 +73,19 @@ export async function fetchOrdenesComprador(compradorId: string): Promise<OrdenC
 
   if (error) throw error;
   return (data ?? []) as OrdenConItems[];
+}
+
+export async function actualizarEstadoOrden(
+  ordenId: string,
+  nuevoEstado: 'confirmada' | 'entregada' | 'cancelada',
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('ordenes')
+    .update({ estado: nuevoEstado })
+    .eq('id', ordenId)
+    .select('id');
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error('Sin permisos para actualizar esta orden');
 }
 
 export async function fetchVentasVendedor(vendedorId: string): Promise<VentaVendedor[]> {

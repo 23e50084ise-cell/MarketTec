@@ -1,19 +1,20 @@
 ﻿import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, FlatList, ActivityIndicator, RefreshControl,
+  View, Text, FlatList, ActivityIndicator, RefreshControl, TouchableOpacity, Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../store/authStore';
 import { useTheme } from '../../hooks/useTheme';
 import { useThemeStore } from '../../store/themeStore';
-import { fetchVentasVendedor, type VentaVendedor } from '../../services/ordenesService';
+import { fetchVentasVendedor, actualizarEstadoOrden, type VentaVendedor } from '../../services/ordenesService';
 
 const ESTADO_STYLE: Record<string, { bg: string; text: string; border: string; label: string }> = {
   pendiente:  { bg: 'rgba(5,150,105,0.1)',  text: '#059669', border: 'rgba(5,150,105,0.3)',  label: 'Pendiente' },
-  confirmado: { bg: 'rgba(74,222,128,0.1)',  text: '#4ADE80', border: 'rgba(74,222,128,0.3)',  label: 'Confirmado' },
-  entregado:  { bg: 'rgba(74,222,128,0.15)', text: '#4ADE80', border: 'rgba(74,222,128,0.4)',  label: 'Entregado' },
-  cancelado:  { bg: 'rgba(248,113,113,0.1)', text: '#F87171', border: 'rgba(248,113,113,0.3)', label: 'Cancelado' },
+  confirmada: { bg: 'rgba(74,222,128,0.1)',  text: '#059669', border: 'rgba(74,222,128,0.3)',  label: 'Confirmado' },
+  entregada:  { bg: 'rgba(74,222,128,0.15)', text: '#059669', border: 'rgba(74,222,128,0.4)',  label: 'Entregado' },
+  cancelada:  { bg: 'rgba(248,113,113,0.1)', text: '#F87171', border: 'rgba(248,113,113,0.3)', label: 'Cancelado' },
 };
 
 function formatFecha(iso: string | null) {
@@ -39,13 +40,13 @@ function computeStats(ventas: VentaVendedor[]) {
 
   const mesActual = hoy.toISOString().slice(0, 7);
   let esteMes = 0;
-  const porEstado: Record<string, number> = { pendiente: 0, confirmado: 0, entregado: 0, cancelado: 0 };
+  const porEstado: Record<string, number> = { pendiente: 0, confirmada: 0, entregada: 0, cancelada: 0 };
 
   for (const v of ventas) {
     const fecha = v.creado_en?.slice(0, 10) ?? '';
     const dia = semana.find((d) => d.date === fecha);
     if (dia) dia.value += v.subtotal;
-    if (v.creado_en?.startsWith(mesActual) && v.estado !== 'cancelado') esteMes += v.subtotal;
+    if (v.creado_en?.startsWith(mesActual) && v.estado !== 'cancelada') esteMes += v.subtotal;
     const estado = v.estado ?? 'pendiente';
     if (estado in porEstado) porEstado[estado]++;
   }
@@ -102,9 +103,9 @@ function StatsSection({ ventas, t, isDark }: { ventas: VentaVendedor[]; t: Retur
 
   const chips = [
     { label: 'Pendientes', value: stats.porEstado.pendiente, color: '#059669' },
-    { label: 'Confirmados', value: stats.porEstado.confirmado, color: '#4ADE80' },
-    { label: 'Entregados', value: stats.porEstado.entregado, color: '#34D399' },
-    { label: 'Cancelados', value: stats.porEstado.cancelado, color: '#F87171' },
+    { label: 'Confirmados', value: stats.porEstado.confirmada, color: isDark ? '#4ADE80' : '#059669' },
+    { label: 'Entregados', value: stats.porEstado.entregada, color: isDark ? '#34D399' : '#059669' },
+    { label: 'Cancelados', value: stats.porEstado.cancelada, color: '#F87171' },
   ];
 
   return (
@@ -149,7 +150,7 @@ function StatsSection({ ventas, t, isDark }: { ventas: VentaVendedor[]; t: Retur
           </View>
           <View>
             <Text style={{ color: t.textMuted, fontSize: 11, fontWeight: '600' }}>INGRESOS ESTE MES</Text>
-            <Text style={{ color: '#4ADE80', fontSize: 20, fontWeight: '800', marginTop: 2 }}>
+            <Text style={{ color: isDark ? '#4ADE80' : '#059669', fontSize: 20, fontWeight: '800', marginTop: 2 }}>
               ${stats.esteMes.toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </Text>
           </View>
@@ -177,10 +178,29 @@ function StatsSection({ ventas, t, isDark }: { ventas: VentaVendedor[]; t: Retur
 
 // ── Venta card ────────────────────────────────────────────────────────────────
 
-function VentaCard({ venta }: { venta: VentaVendedor }) {
+const SIGUIENTE_ESTADO: Record<string, { label: string; icon: keyof typeof Ionicons.glyphMap; next: 'confirmada' | 'entregada' } | null> = {
+  pendiente:  { label: 'Confirmar',  icon: 'checkmark-circle-outline', next: 'confirmada' },
+  confirmada: { label: 'Entregado',  icon: 'bag-check-outline',        next: 'entregada' },
+  entregada:  null,
+  cancelada:  null,
+};
+
+function VentaCard({ venta, onActualizar }: { venta: VentaVendedor; onActualizar: (ordenId: string, estadoAnterior: string, nuevoEstado: 'confirmada' | 'entregada') => Promise<void> }) {
   const t = useTheme();
+  const [actualizando, setActualizando] = useState(false);
   const estado = venta.estado ?? 'pendiente';
   const s = ESTADO_STYLE[estado] ?? ESTADO_STYLE.pendiente;
+  const accion = SIGUIENTE_ESTADO[estado] ?? null;
+
+  const handleAvanzar = async () => {
+    if (!accion) return;
+    setActualizando(true);
+    try {
+      await onActualizar(venta.orden_id, estado, accion.next);
+    } finally {
+      setActualizando(false);
+    }
+  };
 
   return (
     <View style={{
@@ -241,7 +261,7 @@ function VentaCard({ venta }: { venta: VentaVendedor }) {
               gap: 8,
             }}
           >
-            <Ionicons name="cube-outline" size={13} color={t.border} />
+            <Ionicons name="cube-outline" size={13} color={t.textMuted} />
             <Text style={{ flex: 1, color: t.textSecondary, fontSize: 13 }} numberOfLines={1}>
               {item.producto_nombre}
             </Text>
@@ -254,23 +274,49 @@ function VentaCard({ venta }: { venta: VentaVendedor }) {
 
         {/* Footer */}
         <View style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
           marginTop: 12,
           paddingTop: 12,
           borderTopWidth: 1,
           borderTopColor: t.border,
+          gap: 10,
         }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Ionicons name="location-outline" size={13} color={t.textMuted} />
-            <Text style={{ color: t.textMuted, fontSize: 12 }} numberOfLines={1}>
-              {venta.punto_entrega ?? '—'}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Ionicons name="location-outline" size={13} color={t.textMuted} />
+              <Text style={{ color: t.textMuted, fontSize: 12 }} numberOfLines={1}>
+                {venta.punto_entrega ?? '—'}
+              </Text>
+            </View>
+            <Text style={{ color: '#059669', fontSize: 16, fontWeight: '800' }}>
+              {formatPrecio(venta.subtotal)}
             </Text>
           </View>
-          <Text style={{ color: '#059669', fontSize: 16, fontWeight: '800' }}>
-            {formatPrecio(venta.subtotal)}
-          </Text>
+
+          {accion && (
+            <TouchableOpacity
+              onPress={handleAvanzar}
+              disabled={actualizando}
+              activeOpacity={0.8}
+              style={{
+                flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+                gap: 6, borderRadius: 12, paddingVertical: 10,
+                backgroundColor: accion.next === 'entregada' ? 'rgba(74,222,128,0.12)' : 'rgba(5,150,105,0.1)',
+                borderWidth: 1,
+                borderColor: accion.next === 'entregada' ? 'rgba(74,222,128,0.35)' : 'rgba(5,150,105,0.3)',
+              }}
+            >
+              {actualizando ? (
+                <ActivityIndicator size="small" color="#059669" />
+              ) : (
+                <>
+                  <Ionicons name={accion.icon} size={15} color="#059669" />
+                  <Text style={{ color: '#059669', fontSize: 13, fontWeight: '700' }}>
+                    {accion.label}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     </View>
@@ -281,6 +327,7 @@ export default function VentasVendedor() {
   const { usuario } = useAuthStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
+  const insets = useSafeAreaInsets();
   const [ventas, setVentas] = useState<VentaVendedor[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -301,8 +348,22 @@ export default function VentasVendedor() {
 
   useEffect(() => { cargar(); }, [cargar]);
 
+  const handleActualizar = useCallback(async (ordenId: string, estadoAnterior: string, nuevoEstado: 'confirmada' | 'entregada') => {
+    setVentas((prev) =>
+      prev.map((v) => v.orden_id === ordenId ? { ...v, estado: nuevoEstado } : v)
+    );
+    try {
+      await actualizarEstadoOrden(ordenId, nuevoEstado);
+    } catch (e: any) {
+      setVentas((prev) =>
+        prev.map((v) => v.orden_id === ordenId ? { ...v, estado: estadoAnterior } : v)
+      );
+      Alert.alert('Error al actualizar', e?.message ?? 'Error desconocido');
+    }
+  }, []);
+
   const totalGanado = ventas
-    .filter((v) => v.estado !== 'cancelado')
+    .filter((v) => v.estado !== 'cancelada')
     .reduce((acc, v) => acc + v.subtotal, 0);
 
   return (
@@ -345,7 +406,7 @@ export default function VentasVendedor() {
               padding: 12,
             }}>
               <Text style={{ color: t.textMuted, fontSize: 11, fontWeight: '600' }}>TOTAL GANADO</Text>
-              <Text style={{ color: '#4ADE80', fontSize: 20, fontWeight: '800', marginTop: 2 }}>
+              <Text style={{ color: isDark ? '#4ADE80' : '#059669', fontSize: 20, fontWeight: '800', marginTop: 2 }}>
                 {formatPrecio(totalGanado)}
               </Text>
             </View>
@@ -372,7 +433,7 @@ export default function VentasVendedor() {
         <FlatList
           data={ventas}
           keyExtractor={(v) => v.orden_id}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 100 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: insets.bottom + 100 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -400,12 +461,12 @@ export default function VentasVendedor() {
               <Text style={{ color: t.textMuted, fontSize: 16, fontWeight: '700', marginBottom: 8 }}>
                 Sin ventas todavía
               </Text>
-              <Text style={{ color: t.border, fontSize: 14, textAlign: 'center' }}>
+              <Text style={{ color: t.textMuted, fontSize: 14, textAlign: 'center' }}>
                 Cuando alguien compre uno de tus productos, aparecerá aquí
               </Text>
             </View>
           }
-          renderItem={({ item }) => <VentaCard venta={item} />}
+          renderItem={({ item }) => <VentaCard venta={item} onActualizar={handleActualizar} />}
         />
       )}
     </View>

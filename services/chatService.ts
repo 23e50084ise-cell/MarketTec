@@ -191,6 +191,27 @@ export async function eliminarConversacion(conversacionId: string): Promise<void
   if (errConv) throw errConv;
 }
 
+export function suscribirseAListaChats(
+  userId: string,
+  onChange: () => void,
+) {
+  return supabase
+    .channel(`lista-chats:${userId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'mensajes' },
+      (payload) => {
+        if (
+          (payload.eventType === 'INSERT' && (payload.new as any).remitente_id !== userId) ||
+          payload.eventType === 'UPDATE'
+        ) {
+          onChange();
+        }
+      },
+    )
+    .subscribe();
+}
+
 export function suscribirseAMensajes(
   conversacionId: string,
   onNuevoMensaje: (msg: Mensaje) => void,

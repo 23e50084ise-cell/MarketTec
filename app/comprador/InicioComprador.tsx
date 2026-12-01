@@ -1,9 +1,10 @@
 ﻿import { useState, useEffect, useCallback } from 'react';
 import {
-  View, Text, ScrollView, RefreshControl, ActivityIndicator,
+  View, Text, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../../store/authStore';
@@ -17,9 +18,10 @@ import { obtenerOCrearConversacion } from '../../services/chatService';
 import { useFavoritosStore } from '../../store/favoritosStore';
 
 export default function InicioComprador() {
-  const { usuario } = useAuthStore();
+  const { usuario, toggleModoVendedor } = useAuthStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
+  const insets = useSafeAreaInsets();
   const [productos, setProductos] = useState<ProductoConVendedor[]>([]);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
@@ -48,6 +50,7 @@ export default function InicioComprador() {
 
   const handleContactar = useCallback(async (producto: ProductoConVendedor) => {
     if (!usuario || contactandoId) return;
+    if (usuario.id === producto.vendedor_id) return;
     setContactandoId(producto.id);
     try {
       const convId = await obtenerOCrearConversacion(usuario.id, producto.vendedor_id);
@@ -74,7 +77,7 @@ export default function InicioComprador() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingBottom: 100 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -109,6 +112,28 @@ export default function InicioComprador() {
             <Text style={{ color: t.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.3, marginTop: 2 }}>
               Hola, {nombre} 👋
             </Text>
+            {usuario?.rol === 'vendedor' && (
+              <TouchableOpacity
+                onPress={toggleModoVendedor}
+                activeOpacity={0.75}
+                style={{
+                  marginTop: 8,
+                  alignSelf: 'flex-start',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: 'rgba(16,185,129,0.12)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(16,185,129,0.35)',
+                  borderRadius: 20,
+                  paddingHorizontal: 10,
+                  paddingVertical: 4,
+                }}
+              >
+                <Ionicons name="swap-horizontal-outline" size={12} color="#10B981" />
+                <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '700' }}>Modo Comprador</Text>
+              </TouchableOpacity>
+            )}
           </View>
           <LinearGradient
             colors={['#34D399', '#10B981', '#059669']}

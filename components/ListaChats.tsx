@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../store/authStore';
@@ -17,6 +18,7 @@ import { useTheme } from '../hooks/useTheme';
 import {
   fetchConversaciones,
   eliminarConversacion,
+  suscribirseAListaChats,
   type ConversacionConDetalle,
 } from '../services/chatService';
 
@@ -34,6 +36,7 @@ function tiempoRelativo(iso: string | null): string {
 export default function ListaChats() {
   const { usuario } = useAuthStore();
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const [conversaciones, setConversaciones] = useState<ConversacionConDetalle[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -55,6 +58,12 @@ export default function ListaChats() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  useEffect(() => {
+    if (!usuario) return;
+    const canal = suscribirseAListaChats(usuario.id, cargar);
+    return () => { canal.unsubscribe(); };
+  }, [usuario, cargar]);
 
   const onRefresh = () => {
     setRefrescando(true);
@@ -143,7 +152,7 @@ export default function ListaChats() {
               colors={['#10B981']}
             />
           }
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 100 }}
           ItemSeparatorComponent={() => (
             <View style={{ height: 1, backgroundColor: t.surface, marginHorizontal: 4 }} />
           )}
@@ -154,7 +163,6 @@ export default function ListaChats() {
                   conversacionId: item.id,
                   otroNombre: item.otro.nombre,
                   otroId: item.otro.id,
-                  destinatarioId: item.otro.id,
                 })
               }
               onLongPress={() => onLongPressChat(item)}

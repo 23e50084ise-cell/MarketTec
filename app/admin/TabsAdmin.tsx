@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Switch } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -42,7 +42,7 @@ function PerfilAdmin() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingBottom: 100 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
       showsVerticalScrollIndicator={false}
     >
       {/* Header: solo avatar */}
@@ -57,21 +57,18 @@ function PerfilAdmin() {
         </View>
       </View>
 
-      {/* Tarjeta con info + toggle + logout */}
-      <View style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+      {/* Secciones */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 16, gap: 12 }}>
+
+        {/* Info */}
         <View style={{ backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.border, overflow: 'hidden' }}>
-          <LinearGradient
-            colors={['#10B981', '#059669', 'transparent']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={{ height: 2 }}
-          />
-          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20 }}>
-            {[
-              { icon: 'school-outline' as keyof typeof Ionicons.glyphMap, label: 'Institución', value: 'Tecnológico de Centla' },
-              { icon: 'location-outline' as keyof typeof Ionicons.glyphMap, label: 'Sede', value: 'Villahermosa, Tabasco' },
-            ].map((row) => (
-              <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: t.border, gap: 12 }}>
+          <LinearGradient colors={['#10B981', '#059669', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 2 }} />
+          <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 }}>
+            {([
+              { icon: 'school-outline' as const, label: 'Institución', value: 'Tecnológico de Centla' },
+              { icon: 'location-outline' as const, label: 'Sede', value: 'Frontera, Tabasco' },
+            ]).map((row, i, arr) => (
+              <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: t.border, gap: 12 }}>
                 <Ionicons name={row.icon} size={16} color={t.textMuted} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: t.textMuted, fontSize: 11 }}>{row.label}</Text>
@@ -79,31 +76,59 @@ function PerfilAdmin() {
                 </View>
               </View>
             ))}
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: t.border, gap: 12 }}>
-              <Ionicons name={isDark ? 'moon-outline' : 'sunny-outline'} size={16} color={t.textMuted} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: t.textMuted, fontSize: 11 }}>Apariencia</Text>
-                <Text style={{ color: t.textSecondary, fontSize: 13, marginTop: 1 }}>{isDark ? 'Modo oscuro' : 'Modo claro'}</Text>
-              </View>
-              <Switch
-                value={!isDark}
-                onValueChange={toggleTheme}
-                trackColor={{ false: '#333', true: 'rgba(16,185,129,0.4)' }}
-                thumbColor={isDark ? '#555' : t.accent}
-              />
-            </View>
-
-            <TouchableOpacity
-              onPress={cerrarSesion}
-              activeOpacity={0.8}
-              style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FF4D6D', borderRadius: 14, paddingVertical: 13 }}
-            >
-              <Ionicons name="log-out-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Cerrar sesión</Text>
-            </TouchableOpacity>
           </View>
         </View>
+
+        {/* Apariencia */}
+        <View style={{ backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.border, overflow: 'hidden' }}>
+          <LinearGradient colors={['#10B981', '#059669', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 2 }} />
+          <View style={{ padding: 16 }}>
+            <Text style={{ color: t.textMuted, fontSize: 11, fontWeight: '600', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 12 }}>Apariencia</Text>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {([
+                { label: 'Claro', iconName: 'sunny' as const, esActivo: !isDark, bg: '#FFFFFF', cardBg: '#F3F4F6', barBg: '#E5E7EB' },
+                { label: 'Oscuro', iconName: 'moon' as const, esActivo: isDark, bg: '#0A0A0A', cardBg: '#1E1E1E', barBg: '#2A2A2A' },
+              ]).map((opt) => (
+                <TouchableOpacity
+                  key={opt.label}
+                  onPress={() => { if (!opt.esActivo) toggleTheme(); }}
+                  activeOpacity={0.8}
+                  style={{ flex: 1, borderRadius: 16, borderWidth: 2, borderColor: opt.esActivo ? '#10B981' : t.border, overflow: 'hidden' }}
+                >
+                  <View style={{ backgroundColor: opt.bg, height: 72, padding: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 7 }}>
+                      <View style={{ width: 22, height: 4, backgroundColor: '#10B981', borderRadius: 2 }} />
+                      <View style={{ flex: 1, height: 3, backgroundColor: opt.cardBg, borderRadius: 2 }} />
+                    </View>
+                    <View style={{ backgroundColor: opt.cardBg, borderRadius: 6, padding: 5, flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                      <View style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: opt.barBg }} />
+                      <View style={{ flex: 1 }}>
+                        <View style={{ height: 3, backgroundColor: opt.barBg, borderRadius: 2, marginBottom: 3, width: '75%' }} />
+                        <View style={{ height: 3, backgroundColor: opt.barBg, borderRadius: 2, width: '55%' }} />
+                      </View>
+                    </View>
+                  </View>
+                  <View style={{ backgroundColor: opt.esActivo ? 'rgba(16,185,129,0.08)' : t.surface2, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 9, gap: 6 }}>
+                    <Ionicons name={opt.iconName} size={14} color={opt.esActivo ? '#10B981' : t.textMuted} />
+                    <Text style={{ flex: 1, color: opt.esActivo ? '#10B981' : t.textMuted, fontSize: 13, fontWeight: opt.esActivo ? '700' : '500' }}>{opt.label}</Text>
+                    {opt.esActivo && <Ionicons name="checkmark-circle" size={16} color="#10B981" />}
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </View>
+
+        {/* Cerrar sesión */}
+        <TouchableOpacity
+          onPress={cerrarSesion}
+          activeOpacity={0.8}
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#FF4D6D', borderRadius: 14, paddingVertical: 13 }}
+        >
+          <Ionicons name="log-out-outline" size={18} color="#fff" />
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Cerrar sesión</Text>
+        </TouchableOpacity>
+
       </View>
     </ScrollView>
   );
@@ -121,6 +146,7 @@ export default function TabsAdmin() {
   }, []);
 
   return (
+    <View style={{ flex: 1 }}>
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
@@ -191,5 +217,17 @@ export default function TabsAdmin() {
         </Tab.Screen>
       ))}
     </Tab.Navigator>
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: insets.bottom + 12,
+        backgroundColor: isDark ? '#0A0A0A' : '#FFFFFF',
+      }}
+    />
+    </View>
   );
 }

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../../store/authStore';
@@ -32,6 +33,7 @@ export default function BuscarComprador() {
   const { agregarItem } = useCarritoStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
 
   const [query, setQuery] = useState('');
@@ -387,7 +389,7 @@ export default function BuscarComprador() {
             keyExtractor={(item) => item.id}
             numColumns={2}
             renderItem={renderItem}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 100 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 100 }}
             columnWrapperStyle={{ gap: 10, marginBottom: 10 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"

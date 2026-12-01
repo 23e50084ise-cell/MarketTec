@@ -22,6 +22,7 @@ import {
   suscribirseAMensajes,
 } from '../services/chatService';
 import type { Mensaje } from '../types';
+import ReporteModal from '../components/ReporteModal';
 
 type ChatParams = {
   ChatScreen: {
@@ -60,6 +61,7 @@ export default function ChatScreen() {
   const [texto, setTexto] = useState('');
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
+  const [reporteVisible, setReporteVisible] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   const cargarMensajes = useCallback(async () => {
@@ -261,9 +263,24 @@ export default function ChatScreen() {
           <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }} numberOfLines={1}>
             {otroNombre}
           </Text>
-          <Text style={{ color: '#10B981', fontSize: 11, marginTop: 1 }}>En línea</Text>
+          <Text style={{ color: t.textMuted, fontSize: 11, marginTop: 1 }}>MarketTec</Text>
         </View>
+
+        <TouchableOpacity
+          onPress={() => setReporteVisible(true)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="flag-outline" size={18} color={t.textMuted} />
+        </TouchableOpacity>
       </LinearGradient>
+
+      <ReporteModal
+        visible={reporteVisible}
+        onClose={() => setReporteVisible(false)}
+        tipo="chat"
+        referenciaId={conversacionId}
+      />
 
       {/* Mensajes + input dentro del KAV para que el teclado empuje todo */}
       <KeyboardAvoidingView

@@ -4,12 +4,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../store/authStore';
+import { useThemeStore } from '../../store/themeStore';
 import { useTheme } from '../../hooks/useTheme';
 import { fetchAdminStats, type AdminStats } from '../../services/adminService';
 
 export default function HomeAdmin() {
   const { usuario } = useAuthStore();
   const t = useTheme();
+  const isDark = useThemeStore((s) => s.isDark);
   const insets = useSafeAreaInsets();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -22,30 +24,16 @@ export default function HomeAdmin() {
   }, []);
 
   const STAT_CARDS = [
-    {
-      label: 'Alumnos',
-      value: stats?.totalUsuarios,
-      icon: 'people' as const,
-      colors: ['#34D399', '#10B981'] as [string, string],
-    },
-    {
-      label: 'Productos',
-      value: stats?.totalProductos,
-      icon: 'cube' as const,
-      colors: ['#6EE7B7', '#34D399'] as [string, string],
-    },
-    {
-      label: 'Órdenes hoy',
-      value: stats?.ordenesHoy,
-      icon: 'trending-up' as const,
-      colors: ['#34D399', '#10B981'] as [string, string],
-    },
+    { label: 'Compradores', value: stats?.totalCompradores, icon: 'bag-handle' as const, colors: ['#34D399', '#10B981'] as [string, string] },
+    { label: 'Vendedores',  value: stats?.totalVendedores,  icon: 'storefront' as const,  colors: ['#6EE7B7', '#34D399'] as [string, string] },
+    { label: 'Productos',   value: stats?.totalProductos,   icon: 'cube' as const,         colors: ['#10B981', '#059669'] as [string, string] },
+    { label: 'Órdenes hoy', value: stats?.ordenesHoy,       icon: 'trending-up' as const,  colors: ['#34D399', '#10B981'] as [string, string] },
   ];
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: t.bg }}
-      contentContainerStyle={{ paddingBottom: 100 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
@@ -134,7 +122,7 @@ export default function HomeAdmin() {
 
       {/* Fade header→contenido */}
       <LinearGradient
-        colors={['rgba(28,8,0,0.7)', 'transparent']}
+        colors={isDark ? ['rgba(14,14,14,0.6)', 'transparent'] : ['rgba(0,0,0,0.04)', 'transparent']}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={{ height: 48 }}
@@ -155,46 +143,48 @@ export default function HomeAdmin() {
         >
           Resumen del marketplace
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {STAT_CARDS.map((card) => (
-            <View
-              key={card.label}
-              style={{
-                flex: 1,
-                backgroundColor: t.surface,
-                borderRadius: 16,
-                borderWidth: 1,
-                borderColor: t.border,
-                padding: 14,
-                alignItems: 'center',
-              }}
-            >
-              <LinearGradient
-                colors={card.colors}
+        {[STAT_CARDS.slice(0, 2), STAT_CARDS.slice(2, 4)].map((fila, fi) => (
+          <View key={fi} style={{ flexDirection: 'row', gap: 10, marginBottom: fi === 0 ? 10 : 0 }}>
+            {fila.map((card) => (
+              <View
+                key={card.label}
                 style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 11,
+                  flex: 1,
+                  backgroundColor: t.surface,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: t.border,
+                  padding: 14,
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 8,
                 }}
               >
-                <Ionicons name={card.icon} size={17} color="#fff" />
-              </LinearGradient>
-              {cargando ? (
-                <ActivityIndicator size="small" color="#444" />
-              ) : (
-                <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
-                  {card.value ?? '—'}
+                <LinearGradient
+                  colors={card.colors}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 11,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 8,
+                  }}
+                >
+                  <Ionicons name={card.icon} size={17} color="#fff" />
+                </LinearGradient>
+                {cargando ? (
+                  <ActivityIndicator size="small" color="#444" />
+                ) : (
+                  <Text style={{ color: t.text, fontSize: 22, fontWeight: '800' }}>
+                    {card.value ?? '—'}
+                  </Text>
+                )}
+                <Text style={{ color: t.textMuted, fontSize: 10, marginTop: 3, textAlign: 'center' }}>
+                  {card.label}
                 </Text>
-              )}
-              <Text style={{ color: t.textMuted, fontSize: 10, marginTop: 3, textAlign: 'center' }}>
-                {card.label}
-              </Text>
-            </View>
-          ))}
-        </View>
+              </View>
+            ))}
+          </View>
+        ))}
       </View>
 
       {/* Accesos rápidos */}
@@ -256,7 +246,7 @@ export default function HomeAdmin() {
                 </Text>
                 <Text style={{ color: t.textMuted, fontSize: 12, marginTop: 2 }}>{item.desc}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={t.border} />
+              <Ionicons name="chevron-forward" size={16} color={t.textMuted} />
             </View>
           </View>
         ))}

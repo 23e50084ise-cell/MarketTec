@@ -241,9 +241,9 @@ export default function PublicarVendedor() {
                 </>
               ) : (
                 <View style={{ alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="image-outline" size={36} color={t.border} />
+                  <Ionicons name="image-outline" size={36} color="#10B981" />
                   <Text style={{ color: t.textMuted, fontSize: 13 }}>Toca para agregar foto</Text>
-                  <Text style={{ color: t.border, fontSize: 11 }}>Opcional · JPG, PNG, WebP · Máx. 5 MB</Text>
+                  <Text style={{ color: t.textMuted, fontSize: 11 }}>Opcional · JPG, PNG, WebP · Máx. 5 MB</Text>
                 </View>
               )}
             </View>

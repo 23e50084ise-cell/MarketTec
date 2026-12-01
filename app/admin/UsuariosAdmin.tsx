@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,8 +27,9 @@ export default function UsuariosAdmin() {
   const [cargando, setCargando] = useState(true);
   const [cambiando, setCambiando] = useState<string | null>(null);
   const [eliminando, setEliminando] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const cargar = useCallback(async () => {
+  const cargar = useCallback(async (esRefresh = false) => {
     try {
       const data = await fetchTodosUsuarios();
       setUsuarios(data);
@@ -35,6 +37,7 @@ export default function UsuariosAdmin() {
       Alert.alert('Error', 'No se pudieron cargar los usuarios.');
     } finally {
       setCargando(false);
+      if (esRefresh) setRefreshing(false);
     }
   }, []);
 
@@ -242,6 +245,13 @@ export default function UsuariosAdmin() {
           renderItem={renderItem}
           contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => { setRefreshing(true); cargar(true); }}
+              tintColor="#10B981"
+            />
+          }
           ListEmptyComponent={
             <View style={{ alignItems: 'center', paddingTop: 80 }}>
               <Ionicons name="people-outline" size={48} color={t.border} />

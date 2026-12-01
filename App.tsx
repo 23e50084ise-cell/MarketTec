@@ -44,7 +44,7 @@ function LoadingScreen() {
 }
 
 export default function App() {
-  const { usuario, sesionCargando, setUsuario, setSesionCargando } = useAuthStore();
+  const { usuario, sesionCargando, esModoVendedor, setUsuario, setSesionCargando } = useAuthStore();
   const { mostrarBanner } = useBannerStore();
   const t = useTheme();
   const isDark = useThemeStore((s) => s.isDark);
@@ -170,7 +170,9 @@ export default function App() {
           ) : usuario.rol === 'comprador' ? (
             <Stack.Screen name="TabsComprador" component={TabsComprador} />
           ) : usuario.rol === 'vendedor' ? (
-            <Stack.Screen name="TabsVendedor" component={TabsVendedor} />
+            esModoVendedor
+              ? <Stack.Screen name="TabsVendedor" component={TabsVendedor} />
+              : <Stack.Screen name="TabsComprador" component={TabsComprador} />
           ) : usuario.rol === 'admin' ? (
             <Stack.Screen name="HomeAdmin" component={TabsAdmin} />
           ) : (

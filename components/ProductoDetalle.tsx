@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Modal,
   View,
@@ -12,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../hooks/useTheme';
 import type { ProductoConVendedor } from '../services/productosService';
+import ReporteModal from './ReporteModal';
 
 const CATEGORIA_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   'Electrónica': 'hardware-chip-outline',
@@ -58,6 +60,7 @@ export default function ProductoDetalle({
 }: Props) {
   const insets = useSafeAreaInsets();
   const t = useTheme();
+  const [reporteVisible, setReporteVisible] = useState(false);
 
   if (!producto) return null;
 
@@ -90,9 +93,18 @@ export default function ProductoDetalle({
           overflow: 'hidden',
         }}
       >
-        {/* Handle */}
-        <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 4 }}>
-          <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: t.border }} />
+        {/* Handle + botón reportar */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingBottom: 4, paddingHorizontal: 12 }}>
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: t.border }} />
+          </View>
+          <TouchableOpacity
+            onPress={() => setReporteVisible(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: t.surface2, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="ellipsis-horizontal" size={16} color={t.textMuted} />
+          </TouchableOpacity>
         </View>
 
         <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
@@ -361,6 +373,13 @@ export default function ProductoDetalle({
           )}
         </View>
       </View>
+
+      <ReporteModal
+        visible={reporteVisible}
+        onClose={() => setReporteVisible(false)}
+        tipo="producto"
+        referenciaId={producto.id}
+      />
     </Modal>
   );
 }
